@@ -24,7 +24,7 @@ func (c *CheckUpdateCmd) Run(formatter interface{}) error {
 		return err
 	}
 
-	return update.DisplayUpdate(info, version.BinaryName, "table")
+	return update.DisplayUpdate(info, version.BinaryName, "table", checker.Config.InstallCommand)
 }
 
 // AutoUpdateCheck performs a background update check (for use at startup)
