@@ -839,12 +839,7 @@ func (c *LocalClient) ListNetworks(siteID string, pageSize int, nextToken string
 		result.Code = raw.Meta.RC
 	}
 	for _, item := range raw.Data {
-		result.Data = append(result.Data, Network{
-			ID: item.ID, Name: item.Name, Purpose: item.Purpose, SiteID: item.SiteID,
-			VLANEnabled: item.VLANEnabled, VLAN: item.VLAN, Subnet: item.Subnet,
-			GatewayIP: item.GatewayIP, DHCPStart: item.DHCPStart, DHCPStop: item.DHCPStop,
-			DHCPEnabled: item.DHCPEnabled, NetworkGroup: item.NetworkGroup, DomainName: item.DomainName,
-		})
+		result.Data = append(result.Data, Network(item))
 	}
 	if pageSize > 0 && len(result.Data) > pageSize {
 		result.Data = result.Data[:pageSize]
