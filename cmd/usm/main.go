@@ -4,8 +4,8 @@ import (
 	"os"
 
 	"github.com/dl-alexandre/UniFi-Site-Manager-CLI/internal/cli"
-	fleetcmd "github.com/dl-alexandre/UniFi-Site-Manager-CLI/internal/fleetcmd"
 	pkgcli "github.com/dl-alexandre/UniFi-Site-Manager-CLI/internal/pkg/cli"
+	fleetcmd "github.com/dl-alexandre/cli-tools/command"
 	cliver "github.com/dl-alexandre/cli-tools/version"
 )
 
