@@ -12,9 +12,18 @@ type VersionCmd struct {
 }
 
 func (c *VersionCmd) Run(ctx *CLIContext) error {
-	version := os.Getenv("USM_VERSION")
-	gitCommit := os.Getenv("USM_COMMIT")
-	buildTime := os.Getenv("USM_BUILD_TIME")
+	version := ctx.Version
+	gitCommit := ctx.GitCommit
+	buildTime := ctx.BuildTime
+	if version == "" {
+		version = os.Getenv("USM_VERSION")
+	}
+	if gitCommit == "" {
+		gitCommit = os.Getenv("USM_COMMIT")
+	}
+	if buildTime == "" {
+		buildTime = os.Getenv("USM_BUILD_TIME")
+	}
 
 	if version == "" {
 		version = "dev"

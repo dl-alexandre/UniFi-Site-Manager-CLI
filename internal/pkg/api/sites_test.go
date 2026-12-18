@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -112,7 +113,7 @@ func TestClient_ListSites_RateLimit(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := NewClient(ClientOptions{BaseURL: server.URL, APIKey: "test-api-key"})
+	client, err := NewClient(ClientOptions{BaseURL: server.URL, APIKey: "test-api-key", MaxRetryDelay: time.Millisecond})
 	require.NoError(t, err)
 
 	resp, err := client.ListSites(0, "")

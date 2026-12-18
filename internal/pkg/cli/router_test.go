@@ -456,7 +456,7 @@ func TestCommandRouting(t *testing.T) {
 	}
 }
 
-// TestLocalClientStubMethods specifically tests the 27 stubbed methods
+// TestLocalClientStubMethods checks the remaining stubbed methods
 // This ensures they return proper "not yet implemented" errors
 func TestLocalClientStubMethods(t *testing.T) {
 	// Create a real LocalClient with mocked responses for stubs
@@ -470,7 +470,6 @@ func TestLocalClientStubMethods(t *testing.T) {
 		{"Stub: CreateSite", "CreateSite", []interface{}{api.CreateSiteRequest{}}, "not yet implemented"},
 		{"Stub: UpdateSite", "UpdateSite", []interface{}{"site-123", api.UpdateSiteRequest{}}, "not yet implemented"},
 		{"Stub: DeleteSite", "DeleteSite", []interface{}{"site-123"}, "not yet implemented"},
-		{"Stub: GetSiteHealth", "GetSiteHealth", []interface{}{"site-123"}, "not yet implemented"},
 		{"Stub: GetSiteStats", "GetSiteStats", []interface{}{"site-123", ""}, "not yet implemented"},
 
 		// Host stubs
@@ -492,7 +491,6 @@ func TestLocalClientStubMethods(t *testing.T) {
 		{"Stub: ListEvents", "ListEvents", []interface{}{"", 0, ""}, "not yet implemented"},
 
 		// Network stubs
-		{"Stub: ListNetworks", "ListNetworks", []interface{}{"site-123", 0, ""}, "not yet implemented"},
 	}
 
 	for _, tt := range tests {
