@@ -168,24 +168,46 @@ usm sites get 60abcdef1234567890abcdef
 
 # Check site health
 usm sites health 60abcdef1234567890abcdef
+
+# Generate a summarized network health report
+usm health report 60abcdef1234567890abcdef
 ```
 
 ### Advanced Usage
 
 ```bash
-# List devices with filtering
-usm devices list 60abcdef1234567890abcdef --status online --type ap
+# Filter devices by name or MAC address
+usm devices list 60abcdef1234567890abcdef --search "Lobby"
 
-# Create a new WLAN
-usm wlans create 60abcdef1234567890abcdef "Guest WiFi" "Guest-Network" \
-  --password "guest123" --security wpapsk --vlan 20
+# List connected clients for the site
+usm clients list 60abcdef1234567890abcdef
 
 # Block a problematic client
 usm clients block 60abcdef1234567890abcdef "aa:bb:cc:dd:ee:ff"
 
 # Export data as JSON
-usm sites list --output json > sites.json
+usm sites list --format json > sites.json
 ```
+
+### Configuration Snapshots and Change Detection
+
+```bash
+# Capture networks and wireless LAN configuration for a site
+usm config snapshot 60abcdef1234567890abcdef --output ./office-before.json
+usm config snapshot 60abcdef1234567890abcdef --output ./office-after.json
+
+# Compare saved snapshots offline
+usm config diff ./office-before.json ./office-after.json
+usm config diff ./office-before.json ./office-after.json --format json
+
+# Summarize device and subsystem health
+usm health report 60abcdef1234567890abcdef
+usm health report 60abcdef1234567890abcdef --format json
+```
+
+Snapshot files are written with owner-only permissions (`0600`) and contain only selected network and WLAN fields. WLAN passwords, RADIUS secrets, client lists, raw API payloads, and device addresses are excluded. Diffs report changed field names without values; WLAN password changes are intentionally not detected. `config diff` and `usm version` work without API credentials. The local controller mode also supports snapshots and reports site health through its Network application endpoints.
+
+Health reports show device status and counts, subsystem status, and a connected-client count. They omit device MAC/IP addresses and raw statistics.
 
 ### Local Controller Mode (UniFi OS)
 
@@ -356,8 +378,8 @@ echo $USM_API_KEY  # Should show your key
 # Increase timeout
 usm --timeout 60 sites list
 
-# For UniFi OS with self-signed certs
-usm --local --host=192.168.1.1 --insecure-skip-verify devices list
+# For local UniFi OS with USM_USERNAME and USM_PASSWORD configured
+usm --local --host=192.168.1.1 devices list 60abcdef1234567890abcdef
 ```
 
 ### Rate Limiting (429)

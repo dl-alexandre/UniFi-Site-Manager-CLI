@@ -1,6 +1,7 @@
 package cli
 
 import (
+	fleetcmd "github.com/dl-alexandre/UniFi-Site-Manager-CLI/internal/fleetcmd"
 	"github.com/dl-alexandre/cli-tools/update"
 	"github.com/dl-alexandre/cli-tools/version"
 )
@@ -30,6 +31,10 @@ func (c *CheckUpdateCmd) Run(formatter interface{}) error {
 // AutoUpdateCheck performs a background update check (for use at startup)
 // It returns immediately and doesn't block
 func AutoUpdateCheck(versionStr string) {
+	if !fleetcmd.AllowNotice() {
+		return
+	}
+
 	checker := update.New(update.Config{
 		CurrentVersion: version.Version,
 		BinaryName:     version.BinaryName,

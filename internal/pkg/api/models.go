@@ -382,26 +382,27 @@ type ArchiveAlertRequest struct {
 
 // HealthStatus represents site health information
 type HealthStatus struct {
-	Subsystem   string `json:"subsystem"`
-	Status      string `json:"status"`
-	NumAdopted  int    `json:"numAdopted,omitempty"`
-	NumDisabled int    `json:"numDisabled,omitempty"`
-	NumPending  int    `json:"numPending,omitempty"`
-	NumGateway  int    `json:"numGateway,omitempty"`
-	NumAP       int    `json:"numAp,omitempty"`
-	NumSwitch   int    `json:"numSwitch,omitempty"`
-	NumClient   int    `json:"numSta,omitempty"`
-	NumGuest    int    `json:"numGuest,omitempty"`
-	NumIOT      int    `json:"numIot,omitempty"`
-	NumUser     int    `json:"numUser,omitempty"`
-	RxBytes     int64  `json:"rxBytes,omitempty"`
-	TxBytes     int64  `json:"txBytes,omitempty"`
-	Latency     int    `json:"latency,omitempty"`
-	PacketLoss  int    `json:"packetLoss,omitempty"`
-	WANIP       string `json:"wanIp,omitempty"`
-	LANIP       string `json:"lanIp,omitempty"`
-	GatewayName string `json:"gwName,omitempty"`
-	Version     string `json:"version,omitempty"`
+	Subsystem       string `json:"subsystem"`
+	Status          string `json:"status"`
+	NumAdopted      int    `json:"numAdopted,omitempty"`
+	NumDisabled     int    `json:"numDisabled,omitempty"`
+	NumDisconnected int    `json:"numDisconnected,omitempty"`
+	NumPending      int    `json:"numPending,omitempty"`
+	NumGateway      int    `json:"numGateway,omitempty"`
+	NumAP           int    `json:"numAp,omitempty"`
+	NumSwitch       int    `json:"numSwitch,omitempty"`
+	NumClient       int    `json:"numSta,omitempty"`
+	NumGuest        int    `json:"numGuest,omitempty"`
+	NumIOT          int    `json:"numIot,omitempty"`
+	NumUser         int    `json:"numUser,omitempty"`
+	RxBytes         int64  `json:"rxBytes,omitempty"`
+	TxBytes         int64  `json:"txBytes,omitempty"`
+	Latency         int    `json:"latency,omitempty"`
+	PacketLoss      int    `json:"packetLoss,omitempty"`
+	WANIP           string `json:"wanIp,omitempty"`
+	LANIP           string `json:"lanIp,omitempty"`
+	GatewayName     string `json:"gwName,omitempty"`
+	Version         string `json:"version,omitempty"`
 }
 
 // HealthResponse wraps the health status

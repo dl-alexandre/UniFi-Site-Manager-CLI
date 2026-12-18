@@ -21,6 +21,55 @@ type LocalClient struct {
 	username   string
 }
 
+type localResponseMeta struct {
+	RC string `json:"rc"`
+}
+
+type localHealthResponse struct {
+	Meta localResponseMeta `json:"meta"`
+	Data []struct {
+		localHealthSubsystem
+		Subsystems []localHealthSubsystem `json:"subsystem_health"`
+	} `json:"data"`
+}
+
+type localHealthSubsystem struct {
+	Subsystem       string `json:"subsystem"`
+	Status          string `json:"status"`
+	NumAdopted      int    `json:"num_adopted"`
+	NumDisabled     int    `json:"num_disabled"`
+	NumDisconnected int    `json:"num_disconnected"`
+	NumPending      int    `json:"num_pending"`
+	NumGateway      int    `json:"num_gw"`
+	NumAP           int    `json:"num_ap"`
+	NumSwitch       int    `json:"num_sw"`
+	NumClient       int    `json:"num_sta"`
+	NumGuest        int    `json:"num_guest"`
+	NumIOT          int    `json:"num_iot"`
+	NumUser         int    `json:"num_user"`
+}
+
+type localNetworkResponse struct {
+	Meta localResponseMeta    `json:"meta"`
+	Data []localNetworkConfig `json:"data"`
+}
+
+type localNetworkConfig struct {
+	ID           string `json:"_id"`
+	Name         string `json:"name"`
+	Purpose      string `json:"purpose"`
+	SiteID       string `json:"site_id"`
+	VLANEnabled  bool   `json:"vlan_enabled"`
+	VLAN         int    `json:"vlan"`
+	Subnet       string `json:"ip_subnet"`
+	GatewayIP    string `json:"gateway_ip"`
+	DHCPStart    string `json:"dhcpd_start"`
+	DHCPStop     string `json:"dhcpd_stop"`
+	DHCPEnabled  bool   `json:"dhcpd_enabled"`
+	NetworkGroup string `json:"networkgroup"`
+	DomainName   string `json:"domain_name"`
+}
+
 // Ensure LocalClient implements SiteManager interface
 var _ SiteManager = (*LocalClient)(nil)
 
@@ -172,6 +221,8 @@ func (c *LocalClient) mapCloudEndpointToLocal(cloudEndpoint string) string {
 				return fmt.Sprintf("/proxy/network/api/s/%s/stat/device", siteID)
 			case "wlans":
 				return fmt.Sprintf("/proxy/network/api/s/%s/rest/wlanconf", siteID)
+			case "networks":
+				return fmt.Sprintf("/proxy/network/api/s/%s/rest/networkconf", siteID)
 			case "clients":
 				return fmt.Sprintf("/proxy/network/api/s/%s/stat/sta", siteID)
 			case "health":
@@ -388,7 +439,37 @@ func (c *LocalClient) DeleteSite(siteID string) error {
 }
 
 func (c *LocalClient) GetSiteHealth(siteID string) (*HealthResponse, error) {
-	return nil, &NotImplementedError{Method: "GetSiteHealth"}
+	endpoint := c.buildURL(fmt.Sprintf("/v1/sites/%s/health", c.resolveSite(siteID)))
+	resp, err := c.httpClient.R().Get(endpoint)
+	if err != nil {
+		return nil, &NetworkError{Message: err.Error()}
+	}
+	if resp.StatusCode() != http.StatusOK {
+		return nil, c.handleErrorResponse(resp.StatusCode(), endpoint, resp.Body())
+	}
+
+	var raw localHealthResponse
+	if err := json.Unmarshal(resp.Body(), &raw); err != nil {
+		return nil, fmt.Errorf("failed to parse site health response: %w", err)
+	}
+	result := &HealthResponse{Code: raw.Meta.RC, HTTPStatus: resp.StatusCode()}
+	result.Data = make([]HealthStatus, 0)
+	for _, group := range raw.Data {
+		subsystems := group.Subsystems
+		if len(subsystems) == 0 && group.Subsystem != "" {
+			subsystems = []localHealthSubsystem{group.localHealthSubsystem}
+		}
+		for _, item := range subsystems {
+			result.Data = append(result.Data, HealthStatus{
+				Subsystem: item.Subsystem, Status: item.Status,
+				NumAdopted: item.NumAdopted, NumDisabled: item.NumDisabled,
+				NumDisconnected: item.NumDisconnected, NumPending: item.NumPending,
+				NumGateway: item.NumGateway, NumAP: item.NumAP, NumSwitch: item.NumSwitch,
+				NumClient: item.NumClient, NumGuest: item.NumGuest, NumIOT: item.NumIOT, NumUser: item.NumUser,
+			})
+		}
+	}
+	return result, nil
 }
 
 func (c *LocalClient) GetSiteStats(siteID string, period string) (*PerformanceResponse, error) {
@@ -740,7 +821,35 @@ func (c *LocalClient) ListEvents(siteID string, pageSize int, nextToken string) 
 }
 
 func (c *LocalClient) ListNetworks(siteID string, pageSize int, nextToken string) (*NetworksResponse, error) {
-	return nil, &NotImplementedError{Method: "ListNetworks"}
+	endpoint := c.buildURL(fmt.Sprintf("/v1/sites/%s/networks", c.resolveSite(siteID)))
+	resp, err := c.httpClient.R().Get(endpoint)
+	if err != nil {
+		return nil, &NetworkError{Message: err.Error()}
+	}
+	if resp.StatusCode() != http.StatusOK {
+		return nil, c.handleErrorResponse(resp.StatusCode(), endpoint, resp.Body())
+	}
+
+	var raw localNetworkResponse
+	if err := json.Unmarshal(resp.Body(), &raw); err != nil {
+		return nil, fmt.Errorf("failed to parse networks response: %w", err)
+	}
+	result := &NetworksResponse{HTTPStatus: resp.StatusCode()}
+	if raw.Meta.RC != "" {
+		result.Code = raw.Meta.RC
+	}
+	for _, item := range raw.Data {
+		result.Data = append(result.Data, Network{
+			ID: item.ID, Name: item.Name, Purpose: item.Purpose, SiteID: item.SiteID,
+			VLANEnabled: item.VLANEnabled, VLAN: item.VLAN, Subnet: item.Subnet,
+			GatewayIP: item.GatewayIP, DHCPStart: item.DHCPStart, DHCPStop: item.DHCPStop,
+			DHCPEnabled: item.DHCPEnabled, NetworkGroup: item.NetworkGroup, DomainName: item.DomainName,
+		})
+	}
+	if pageSize > 0 && len(result.Data) > pageSize {
+		result.Data = result.Data[:pageSize]
+	}
+	return result, nil
 }
 
 func (c *LocalClient) EnableNetwork(siteID, networkID string) error {

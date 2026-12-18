@@ -12,12 +12,15 @@ import (
 // This decouples commands from the concrete client implementation,
 // allowing the same commands to work with Cloud or Local controllers
 type CLIContext struct {
-	Client  api.SiteManager // Interface, not concrete type
-	Config  *config.Config
-	Format  string
-	Color   string
-	Verbose bool
-	Debug   bool
+	Client    api.SiteManager // Interface, not concrete type
+	Config    *config.Config
+	Format    string
+	Color     string
+	Verbose   bool
+	Debug     bool
+	Version   string
+	GitCommit string
+	BuildTime string
 }
 
 // RootCmd is the root command structure
@@ -46,11 +49,13 @@ type RootCmd struct {
 
 	// --- Commands ---
 	Init        InitCmd        `cmd:"" help:"Interactive configuration setup"`
+	Config      ConfigCmd      `cmd:"" help:"Capture and compare configuration snapshots"`
+	Health      HealthCmd      `cmd:"" help:"Report site and network health"`
 	Sites       SitesCmd       `cmd:"" help:"Manage sites"`
 	Hosts       HostsCmd       `cmd:"" help:"Manage hosts/consoles"`
 	Devices     DevicesCmd     `cmd:"" help:"Manage devices"`
 	Clients     ClientsCmd     `cmd:"" help:"Manage clients"`
-	WLANs       WLANsCmd       `cmd:"" help:"Manage wireless networks"`
+	WLANs       WLANsCmd       `cmd:"" name:"wlans" aliases:"wla-ns" help:"Manage wireless networks"`
 	Alerts      AlertsCmd      `cmd:"" help:"Manage alerts"`
 	Events      EventsCmd      `cmd:"" help:"View events"`
 	Networks    NetworksCmd    `cmd:"" help:"Manage networks"`
@@ -189,6 +194,23 @@ func Run(args []string, version, gitCommit, buildTime string) (int, error) {
 	if err != nil {
 		return api.ExitValidationError, err
 	}
+	// Version is local build metadata and must work without cloud credentials,
+	// local controller flags, or a configuration file.
+	command := ctx.Selected().Path()
+	if command == "version" || command == "config diff" {
+		offlineCtx := &CLIContext{
+			Format: root.Format, Color: root.Color, Verbose: root.Verbose, Debug: root.Debug,
+			Config: &config.Config{Output: config.OutputConfig{
+				Format: root.Format, Color: root.Color, NoHeaders: root.NoHeaders,
+			}},
+			Version: version, GitCommit: gitCommit, BuildTime: buildTime,
+		}
+		err = ctx.Run(offlineCtx)
+		if err != nil {
+			return api.GetExitCode(err), err
+		}
+		return api.ExitSuccess, nil
+	}
 
 	// Validate mode selection and authentication
 	var cliCtx *CLIContext
@@ -216,6 +238,9 @@ func Run(args []string, version, gitCommit, buildTime string) (int, error) {
 	if cliCtx.Debug {
 		cliCtx.Client.EnableDebug()
 	}
+	cliCtx.Version = version
+	cliCtx.GitCommit = gitCommit
+	cliCtx.BuildTime = buildTime
 
 	err = ctx.Run(cliCtx)
 	if err != nil {
